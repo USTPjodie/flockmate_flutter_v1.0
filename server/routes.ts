@@ -39,6 +39,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/cycles", async (req, res) => {
     try {
       const cycleData = insertCycleSchema.parse(req.body);
+      
+      // Validate that at least one of farmerId or technicianId is provided
+      if (!cycleData.farmerId && !cycleData.technicianId) {
+        return res.status(400).json({ 
+          error: "Either farmerId or technicianId must be provided" 
+        });
+      }
+      
       const cycle = await storage.createCycle(cycleData);
       res.json(cycle);
     } catch (error) {
