@@ -3,7 +3,7 @@ import { TrendingUp, TrendingDown, Thermometer, Droplets, Wind, Sun, Activity } 
 import { LucideIcon } from "lucide-react";
 
 interface MetricCardProps {
-  type: "temperature" | "humidity" | "co2" | "light" | "air_quality";
+  type: "temperature" | "humidity";
   value: number;
   unit: string;
   trend?: number;
@@ -14,9 +14,6 @@ interface MetricCardProps {
 const iconMap: Record<string, LucideIcon> = {
   temperature: Thermometer,
   humidity: Droplets,
-  co2: Wind,
-  light: Sun,
-  air_quality: Activity,
 };
 
 const statusColors = {

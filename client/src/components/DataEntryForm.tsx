@@ -59,9 +59,6 @@ export default function DataEntryForm() {
             <SelectContent>
               <SelectItem value="temperature">Temperature</SelectItem>
               <SelectItem value="humidity">Humidity</SelectItem>
-              <SelectItem value="co2">CO2 Concentration</SelectItem>
-              <SelectItem value="light">Light Intensity</SelectItem>
-              <SelectItem value="air_quality">Air Quality</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -81,9 +78,6 @@ export default function DataEntryForm() {
           <p className="text-sm text-muted-foreground">
             {metricType === "temperature" && "Unit: °C"}
             {metricType === "humidity" && "Unit: %"}
-            {metricType === "co2" && "Unit: ppm"}
-            {metricType === "light" && "Unit: lux"}
-            {metricType === "air_quality" && "Unit: AQI"}
           </p>
         </div>
 

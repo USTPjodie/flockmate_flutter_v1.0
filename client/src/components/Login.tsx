@@ -41,10 +41,10 @@ export default function Login({ onLogin, onBiometricLogin }: LoginProps) {
             <Leaf className="w-8 h-8 text-primary" />
           </div>
           <h1 className="text-3xl font-bold mb-2" data-testid="text-app-title">
-            EnviroMonitor
+            Flockmate
           </h1>
           <p className="text-muted-foreground">
-            Environmental monitoring on-the-go
+            Temperature & humidity monitoring
           </p>
         </div>
 

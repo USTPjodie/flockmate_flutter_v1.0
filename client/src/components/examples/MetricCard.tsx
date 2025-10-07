@@ -19,21 +19,6 @@ export default function MetricCardExample() {
         status="warning"
         timestamp="2 mins ago"
       />
-      <MetricCard
-        type="co2"
-        value={420}
-        unit="ppm"
-        status="optimal"
-        timestamp="5 mins ago"
-      />
-      <MetricCard
-        type="light"
-        value={850}
-        unit="lux"
-        trend={5.1}
-        status="optimal"
-        timestamp="1 min ago"
-      />
     </div>
   );
 }

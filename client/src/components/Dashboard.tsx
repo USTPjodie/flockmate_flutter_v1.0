@@ -23,9 +23,6 @@ export default function Dashboard() {
   const metrics = [
     { type: "temperature" as const, value: 22.5, unit: "°C", trend: 2.3, status: "optimal" as const, timestamp: "2 mins ago" },
     { type: "humidity" as const, value: 65, unit: "%", trend: -1.2, status: "warning" as const, timestamp: "2 mins ago" },
-    { type: "co2" as const, value: 420, unit: "ppm", status: "optimal" as const, timestamp: "5 mins ago" },
-    { type: "light" as const, value: 850, unit: "lux", trend: 5.1, status: "optimal" as const, timestamp: "1 min ago" },
-    { type: "air_quality" as const, value: 95, unit: "AQI", status: "optimal" as const, timestamp: "3 mins ago" },
   ];
 
   return (
