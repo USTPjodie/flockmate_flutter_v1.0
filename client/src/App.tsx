@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import Login from "@/components/Login";
 import MobileLayout from "@/components/MobileLayout";
 import Dashboard from "@/components/Dashboard";
 import DataEntryForm from "@/components/DataEntryForm";
@@ -14,7 +15,18 @@ import NotFound from "@/pages/not-found";
 import { useState } from "react";
 
 function Router() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
+
+  const handleLogin = (email: string, password: string) => {
+    console.log("User logged in:", email);
+    setIsAuthenticated(true);
+  };
+
+  const handleBiometricLogin = () => {
+    console.log("Biometric login successful");
+    setIsAuthenticated(true);
+  };
 
   const renderContent = () => {
     switch (activeTab) {
@@ -36,9 +48,13 @@ function Router() {
   return (
     <Switch>
       <Route path="/">
-        <MobileLayout activeTab={activeTab} onTabChange={setActiveTab}>
-          {renderContent()}
-        </MobileLayout>
+        {!isAuthenticated ? (
+          <Login onLogin={handleLogin} onBiometricLogin={handleBiometricLogin} />
+        ) : (
+          <MobileLayout activeTab={activeTab} onTabChange={setActiveTab}>
+            {renderContent()}
+          </MobileLayout>
+        )}
       </Route>
       <Route component={NotFound} />
     </Switch>
