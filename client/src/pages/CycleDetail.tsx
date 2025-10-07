@@ -27,7 +27,7 @@ export default function CycleDetail() {
   });
 
   const { data: cycle, isLoading } = useQuery<Cycle>({
-    queryKey: ["/api/cycles", cycleId],
+    queryKey: [`/api/cycles/${cycleId}`],
     enabled: !!cycleId,
   });
 

@@ -27,7 +27,7 @@ export type Profile = typeof profiles.$inferSelect;
 export const cycles = pgTable("cycles", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   cycleNumber: text("cycle_number").notNull(),
-  farmerId: uuid("farmer_id").notNull(),
+  farmerId: uuid("farmer_id"),
   technicianId: uuid("technician_id"),
   status: text("status").notNull().default("planned"), // 'planned', 'active', 'harvested', 'completed', 'closed'
   startDate: date("start_date"),

@@ -48,16 +48,21 @@ export default function NewCycleForm({ userId, role, onSuccess }: NewCycleFormPr
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    const cycleData = {
+    const cycleData: any = {
       cycleNumber,
       houseNumber: houseNumber || null,
       targetBirds: targetBirds ? parseInt(targetBirds) : null,
       startDate: startDate || null,
-      farmerId: role === "farmer" ? userId : null,
-      technicianId: role === "technician" ? userId : null,
       status: "planned",
       notes: notes || null,
     };
+
+    // Set appropriate ID based on role
+    if (role === "farmer") {
+      cycleData.farmerId = userId;
+    } else if (role === "technician") {
+      cycleData.technicianId = userId;
+    }
 
     createCycleMutation.mutate(cycleData);
   };

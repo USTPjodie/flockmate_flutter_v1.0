@@ -31,6 +31,7 @@ export default function DocLoadingForm({ cycleId, userId, onSuccess }: DocLoadin
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/doc-loadings"] });
       queryClient.invalidateQueries({ queryKey: ["/api/cycles"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/cycles/${cycleId}`] });
       toast({
         title: "Success",
         description: "DOC loading recorded successfully",

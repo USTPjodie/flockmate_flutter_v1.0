@@ -32,6 +32,7 @@ export default function HarvestForm({ cycleId, userId, onSuccess }: HarvestFormP
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/harvests"] });
       queryClient.invalidateQueries({ queryKey: ["/api/cycles"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/cycles/${cycleId}`] });
       toast({
         title: "Success",
         description: "Harvest recorded successfully",
