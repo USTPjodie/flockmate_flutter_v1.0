@@ -2,76 +2,48 @@ import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { ThemeProvider } from "@/components/ThemeProvider";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import Login from "@/components/Login";
-import MobileLayout from "@/components/MobileLayout";
-import Dashboard from "@/components/Dashboard";
-import DataEntryForm from "@/components/DataEntryForm";
-import AlertsList from "@/components/AlertsList";
-import HistoricalData from "@/components/HistoricalData";
-import ProfileSettings from "@/components/ProfileSettings";
-import NotFound from "@/pages/not-found";
-import { useState } from "react";
+import Home from "@/pages/Home";
+import Cycles from "@/pages/Cycles";
+import Account from "@/pages/Account";
+import BottomNav from "@/components/BottomNav";
+import { Loader2 } from "lucide-react";
 
-function Router() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState("dashboard");
+function AuthenticatedApp() {
+  const { user, loading } = useAuth();
 
-  const handleLogin = (email: string, password: string) => {
-    console.log("User logged in:", email);
-    setIsAuthenticated(true);
-  };
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
-  const handleBiometricLogin = () => {
-    console.log("Biometric login successful");
-    setIsAuthenticated(true);
-  };
-
-  const renderContent = () => {
-    switch (activeTab) {
-      case "dashboard":
-        return <Dashboard />;
-      case "history":
-        return <HistoricalData />;
-      case "add":
-        return <DataEntryForm />;
-      case "alerts":
-        return <AlertsList />;
-      case "profile":
-        return <ProfileSettings />;
-      default:
-        return <Dashboard />;
-    }
-  };
+  if (!user) {
+    return <Login />;
+  }
 
   return (
-    <Switch>
-      <Route path="/">
-        {!isAuthenticated ? (
-          <Login onLogin={handleLogin} onBiometricLogin={handleBiometricLogin} />
-        ) : (
-          <MobileLayout activeTab={activeTab} onTabChange={setActiveTab}>
-            {renderContent()}
-          </MobileLayout>
-        )}
-      </Route>
-      <Route component={NotFound} />
-    </Switch>
+    <>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/cycles" component={Cycles} />
+        <Route path="/account" component={Account} />
+      </Switch>
+      <BottomNav />
+    </>
   );
 }
 
-function App() {
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </ThemeProvider>
+      <AuthProvider>
+        <AuthenticatedApp />
+        <Toaster />
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
-
-export default App;
