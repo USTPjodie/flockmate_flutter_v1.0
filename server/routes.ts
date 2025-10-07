@@ -1,211 +1,223 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertMetricReadingSchema, insertAlertSchema, insertSiteSchema, insertAlertThresholdSchema } from "@shared/schema";
-import { z } from "zod";
+import {
+  insertCycleSchema,
+  insertDocLoadingSchema,
+  insertSupplyDeliverySchema,
+  insertGrowerRecordSchema,
+  insertHarvestSchema,
+  insertReconciliationSchema,
+} from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Get user's sites
-  app.get("/api/sites", async (req, res) => {
+  // Cycles
+  app.get("/api/cycles", async (req, res) => {
     try {
-      const userId = req.query.userId as string;
-      if (!userId) {
-        return res.status(400).json({ error: "userId is required" });
+      const { userId, role } = req.query;
+      if (!userId || !role) {
+        return res.status(400).json({ error: "userId and role are required" });
       }
-      const sites = await storage.getSites(userId);
-      res.json(sites);
+      const cycles = await storage.getCycles(userId as string, role as string);
+      res.json(cycles);
     } catch (error) {
-      console.error("Error fetching sites:", error);
-      res.status(500).json({ error: "Failed to fetch sites" });
+      console.error("Error fetching cycles:", error);
+      res.status(500).json({ error: "Failed to fetch cycles" });
     }
   });
 
-  // Create a new site
-  app.post("/api/sites", async (req, res) => {
+  app.get("/api/cycles/:id", async (req, res) => {
     try {
-      const siteData = insertSiteSchema.parse(req.body);
-      const site = await storage.createSite(siteData);
-      res.json(site);
+      const cycle = await storage.getCycle(req.params.id);
+      res.json(cycle);
     } catch (error) {
-      console.error("Error creating site:", error);
-      res.status(400).json({ error: "Failed to create site" });
+      console.error("Error fetching cycle:", error);
+      res.status(500).json({ error: "Failed to fetch cycle" });
     }
   });
 
-  // Get readings for a site
-  app.get("/api/readings", async (req, res) => {
+  app.post("/api/cycles", async (req, res) => {
     try {
-      const siteId = req.query.siteId as string;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
-      
-      if (!siteId) {
-        return res.status(400).json({ error: "siteId is required" });
+      const cycleData = insertCycleSchema.parse(req.body);
+      const cycle = await storage.createCycle(cycleData);
+      res.json(cycle);
+    } catch (error) {
+      console.error("Error creating cycle:", error);
+      res.status(400).json({ error: "Failed to create cycle" });
+    }
+  });
+
+  app.patch("/api/cycles/:id", async (req, res) => {
+    try {
+      const cycle = await storage.updateCycle(req.params.id, req.body);
+      res.json(cycle);
+    } catch (error) {
+      console.error("Error updating cycle:", error);
+      res.status(400).json({ error: "Failed to update cycle" });
+    }
+  });
+
+  // DOC Loadings
+  app.get("/api/doc-loadings", async (req, res) => {
+    try {
+      const { cycleId } = req.query;
+      if (!cycleId) {
+        return res.status(400).json({ error: "cycleId is required" });
       }
-      
-      const readings = await storage.getReadings(siteId, limit);
-      res.json(readings);
+      const loadings = await storage.getDocLoadings(cycleId as string);
+      res.json(loadings);
     } catch (error) {
-      console.error("Error fetching readings:", error);
-      res.status(500).json({ error: "Failed to fetch readings" });
+      console.error("Error fetching DOC loadings:", error);
+      res.status(500).json({ error: "Failed to fetch DOC loadings" });
     }
   });
 
-  // Get latest readings for a site
-  app.get("/api/readings/latest", async (req, res) => {
+  app.post("/api/doc-loadings", async (req, res) => {
     try {
-      const siteId = req.query.siteId as string;
-      
-      if (!siteId) {
-        return res.status(400).json({ error: "siteId is required" });
+      const loadingData = insertDocLoadingSchema.parse(req.body);
+      const loading = await storage.createDocLoading(loadingData);
+      res.json(loading);
+    } catch (error) {
+      console.error("Error creating DOC loading:", error);
+      res.status(400).json({ error: "Failed to create DOC loading" });
+    }
+  });
+
+  // Supply Deliveries
+  app.get("/api/supply-deliveries", async (req, res) => {
+    try {
+      const { cycleId } = req.query;
+      if (!cycleId) {
+        return res.status(400).json({ error: "cycleId is required" });
       }
-      
-      const readings = await storage.getLatestReadings(siteId);
-      res.json(readings);
+      const deliveries = await storage.getSupplyDeliveries(cycleId as string);
+      res.json(deliveries);
     } catch (error) {
-      console.error("Error fetching latest readings:", error);
-      res.status(500).json({ error: "Failed to fetch latest readings" });
+      console.error("Error fetching supply deliveries:", error);
+      res.status(500).json({ error: "Failed to fetch supply deliveries" });
     }
   });
 
-  // Create a new reading
-  app.post("/api/readings", async (req, res) => {
+  app.post("/api/supply-deliveries", async (req, res) => {
     try {
-      const readingData = insertMetricReadingSchema.parse(req.body);
-      const reading = await storage.createReading(readingData);
-      
-      // Check thresholds and create alerts if needed
-      const thresholds = await storage.getThresholds(reading.siteId);
-      for (const threshold of thresholds) {
-        if (threshold.metricType === reading.metricType) {
-          const value = parseFloat(reading.value);
-          let exceeded = null;
-          
-          if (threshold.minValue && value < parseFloat(threshold.minValue)) {
-            exceeded = "min";
-          } else if (threshold.maxValue && value > parseFloat(threshold.maxValue)) {
-            exceeded = "max";
-          }
-          
-          if (exceeded) {
-            await storage.createAlert({
-              thresholdId: threshold.id,
-              metricReadingId: reading.id,
-              siteId: reading.siteId,
-              alertType: reading.metricType,
-              severity: threshold.severity,
-              title: `${reading.metricType} ${exceeded === "min" ? "Low" : "High"}`,
-              message: `${reading.metricType} is ${exceeded === "min" ? "below" : "above"} threshold`,
-              metricValue: reading.value,
-              thresholdExceeded: exceeded,
-              status: "active",
-            });
-          }
-        }
+      const deliveryData = insertSupplyDeliverySchema.parse(req.body);
+      const delivery = await storage.createSupplyDelivery(deliveryData);
+      res.json(delivery);
+    } catch (error) {
+      console.error("Error creating supply delivery:", error);
+      res.status(400).json({ error: "Failed to create supply delivery" });
+    }
+  });
+
+  app.patch("/api/supply-deliveries/:id", async (req, res) => {
+    try {
+      const delivery = await storage.updateSupplyDelivery(req.params.id, req.body);
+      res.json(delivery);
+    } catch (error) {
+      console.error("Error updating supply delivery:", error);
+      res.status(400).json({ error: "Failed to update supply delivery" });
+    }
+  });
+
+  // Grower Records
+  app.get("/api/grower-records", async (req, res) => {
+    try {
+      const { cycleId } = req.query;
+      if (!cycleId) {
+        return res.status(400).json({ error: "cycleId is required" });
       }
-      
-      res.json(reading);
+      const records = await storage.getGrowerRecords(cycleId as string);
+      res.json(records);
     } catch (error) {
-      console.error("Error creating reading:", error);
-      res.status(400).json({ error: "Failed to create reading" });
+      console.error("Error fetching grower records:", error);
+      res.status(500).json({ error: "Failed to fetch grower records" });
     }
   });
 
-  // Get alerts for a site
-  app.get("/api/alerts", async (req, res) => {
+  app.get("/api/grower-records/latest", async (req, res) => {
     try {
-      const siteId = req.query.siteId as string;
-      const status = req.query.status as string | undefined;
-      
-      if (!siteId) {
-        return res.status(400).json({ error: "siteId is required" });
+      const { cycleId } = req.query;
+      if (!cycleId) {
+        return res.status(400).json({ error: "cycleId is required" });
       }
-      
-      const alerts = await storage.getAlerts(siteId, status);
-      res.json(alerts);
+      const record = await storage.getLatestGrowerRecord(cycleId as string);
+      res.json(record);
     } catch (error) {
-      console.error("Error fetching alerts:", error);
-      res.status(500).json({ error: "Failed to fetch alerts" });
+      console.error("Error fetching latest grower record:", error);
+      res.status(500).json({ error: "Failed to fetch latest grower record" });
     }
   });
 
-  // Update alert status
-  app.patch("/api/alerts/:id", async (req, res) => {
+  app.post("/api/grower-records", async (req, res) => {
     try {
-      const { id } = req.params;
-      const updateData = z.object({
-        status: z.string().optional(),
-        acknowledgedBy: z.string().optional(),
-        acknowledgedAt: z.date().optional(),
-      }).parse(req.body);
-      
-      const alert = await storage.updateAlert(id, updateData);
-      res.json(alert);
+      const recordData = insertGrowerRecordSchema.parse(req.body);
+      const record = await storage.createGrowerRecord(recordData);
+      res.json(record);
     } catch (error) {
-      console.error("Error updating alert:", error);
-      res.status(400).json({ error: "Failed to update alert" });
+      console.error("Error creating grower record:", error);
+      res.status(400).json({ error: "Failed to create grower record" });
     }
   });
 
-  // Get thresholds for a site
-  app.get("/api/thresholds", async (req, res) => {
+  // Harvests
+  app.get("/api/harvests", async (req, res) => {
     try {
-      const siteId = req.query.siteId as string;
-      
-      if (!siteId) {
-        return res.status(400).json({ error: "siteId is required" });
+      const { cycleId } = req.query;
+      if (!cycleId) {
+        return res.status(400).json({ error: "cycleId is required" });
       }
-      
-      const thresholds = await storage.getThresholds(siteId);
-      res.json(thresholds);
+      const harvests = await storage.getHarvests(cycleId as string);
+      res.json(harvests);
     } catch (error) {
-      console.error("Error fetching thresholds:", error);
-      res.status(500).json({ error: "Failed to fetch thresholds" });
+      console.error("Error fetching harvests:", error);
+      res.status(500).json({ error: "Failed to fetch harvests" });
     }
   });
 
-  // Create a threshold
-  app.post("/api/thresholds", async (req, res) => {
+  app.post("/api/harvests", async (req, res) => {
     try {
-      const thresholdData = insertAlertThresholdSchema.parse(req.body);
-      const threshold = await storage.createThreshold(thresholdData);
-      res.json(threshold);
+      const harvestData = insertHarvestSchema.parse(req.body);
+      const harvest = await storage.createHarvest(harvestData);
+      res.json(harvest);
     } catch (error) {
-      console.error("Error creating threshold:", error);
-      res.status(400).json({ error: "Failed to create threshold" });
+      console.error("Error creating harvest:", error);
+      res.status(400).json({ error: "Failed to create harvest" });
     }
   });
 
-  // Get user settings
-  app.get("/api/settings", async (req, res) => {
+  app.patch("/api/harvests/:id", async (req, res) => {
     try {
-      const userId = req.query.userId as string;
-      
-      if (!userId) {
-        return res.status(400).json({ error: "userId is required" });
+      const harvest = await storage.updateHarvest(req.params.id, req.body);
+      res.json(harvest);
+    } catch (error) {
+      console.error("Error updating harvest:", error);
+      res.status(400).json({ error: "Failed to update harvest" });
+    }
+  });
+
+  // Reconciliation
+  app.get("/api/reconciliations", async (req, res) => {
+    try {
+      const { cycleId } = req.query;
+      if (!cycleId) {
+        return res.status(400).json({ error: "cycleId is required" });
       }
-      
-      const settings = await storage.getUserSettings(userId);
-      res.json(settings || {});
+      const reconciliation = await storage.getReconciliation(cycleId as string);
+      res.json(reconciliation);
     } catch (error) {
-      console.error("Error fetching settings:", error);
-      res.status(500).json({ error: "Failed to fetch settings" });
+      console.error("Error fetching reconciliation:", error);
+      res.status(500).json({ error: "Failed to fetch reconciliation" });
     }
   });
 
-  // Update user settings
-  app.patch("/api/settings", async (req, res) => {
+  app.post("/api/reconciliations", async (req, res) => {
     try {
-      const { userId, ...settings } = req.body;
-      
-      if (!userId) {
-        return res.status(400).json({ error: "userId is required" });
-      }
-      
-      const updated = await storage.updateUserSettings(userId, settings);
-      res.json(updated);
+      const reconciliationData = insertReconciliationSchema.parse(req.body);
+      const reconciliation = await storage.createReconciliation(reconciliationData);
+      res.json(reconciliation);
     } catch (error) {
-      console.error("Error updating settings:", error);
-      res.status(400).json({ error: "Failed to update settings" });
+      console.error("Error creating reconciliation:", error);
+      res.status(400).json({ error: "Failed to create reconciliation" });
     }
   });
 

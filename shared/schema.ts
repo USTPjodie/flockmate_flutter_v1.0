@@ -1,14 +1,15 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, decimal, timestamp, boolean, uuid, integer, jsonb } from "drizzle-orm/pg-core";
-import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import { pgTable, text, varchar, decimal, timestamp, boolean, uuid, integer, date } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Profiles table (extends Supabase auth.users)
+// User profiles (extends Supabase auth)
 export const profiles = pgTable("profiles", {
   id: uuid("id").primaryKey(),
   email: text("email").notNull(),
   fullName: text("full_name"),
-  role: text("role").notNull().default("technician"),
+  role: text("role").notNull().default("farmer"), // 'technician' or 'farmer'
+  phoneNumber: text("phone_number"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -22,109 +23,151 @@ export const insertProfileSchema = createInsertSchema(profiles).omit({
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
 export type Profile = typeof profiles.$inferSelect;
 
-// Sites/Locations
-export const sites = pgTable("sites", {
+// Poultry Cycles
+export const cycles = pgTable("cycles", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  name: text("name").notNull(),
-  description: text("description"),
-  ownerId: uuid("owner_id").notNull(),
+  cycleNumber: text("cycle_number").notNull(),
+  farmerId: uuid("farmer_id").notNull(),
+  technicianId: uuid("technician_id"),
+  status: text("status").notNull().default("planned"), // 'planned', 'active', 'harvested', 'completed', 'closed'
+  startDate: date("start_date"),
+  endDate: date("end_date"),
+  targetBirds: integer("target_birds"),
+  houseNumber: text("house_number"),
+  notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const insertSiteSchema = createInsertSchema(sites).omit({
+export const insertCycleSchema = createInsertSchema(cycles).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
 });
 
-export type InsertSite = z.infer<typeof insertSiteSchema>;
-export type Site = typeof sites.$inferSelect;
+export type InsertCycle = z.infer<typeof insertCycleSchema>;
+export type Cycle = typeof cycles.$inferSelect;
 
-// Metric Readings
-export const metricReadings = pgTable("metric_readings", {
+// DOC (Day Old Chicks) Loading
+export const docLoadings = pgTable("doc_loadings", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  siteId: uuid("site_id").notNull(),
-  recordedBy: uuid("recorded_by").notNull(),
-  metricType: text("metric_type").notNull(), // 'temperature' or 'humidity'
-  value: decimal("value", { precision: 10, scale: 4 }).notNull(),
-  unit: text("unit").notNull(),
-  readingTime: timestamp("reading_time").defaultNow().notNull(),
-  recordedOffline: boolean("recorded_offline").default(false),
+  cycleId: uuid("cycle_id").notNull(),
+  loadingDate: date("loading_date").notNull(),
+  numberOfChicks: integer("number_of_chicks").notNull(),
+  supplier: text("supplier"),
+  batchNumber: text("batch_number"),
+  loadedBy: uuid("loaded_by").notNull(),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const insertMetricReadingSchema = createInsertSchema(metricReadings).omit({
+export const insertDocLoadingSchema = createInsertSchema(docLoadings).omit({
   id: true,
   createdAt: true,
 });
 
-export type InsertMetricReading = z.infer<typeof insertMetricReadingSchema>;
-export type MetricReading = typeof metricReadings.$inferSelect;
+export type InsertDocLoading = z.infer<typeof insertDocLoadingSchema>;
+export type DocLoading = typeof docLoadings.$inferSelect;
 
-// Alert Thresholds
-export const alertThresholds = pgTable("alert_thresholds", {
+// Supply Deliveries
+export const supplyDeliveries = pgTable("supply_deliveries", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  siteId: uuid("site_id").notNull(),
-  metricType: text("metric_type").notNull(),
-  minValue: decimal("min_value", { precision: 10, scale: 4 }),
-  maxValue: decimal("max_value", { precision: 10, scale: 4 }),
-  severity: text("severity").notNull(), // 'info', 'warning', 'critical'
-  createdBy: uuid("created_by").notNull(),
+  cycleId: uuid("cycle_id").notNull(),
+  deliveryDate: date("delivery_date").notNull(),
+  supplyType: text("supply_type").notNull(), // 'feed', 'medicine', 'vaccine', 'equipment'
+  quantity: decimal("quantity", { precision: 10, scale: 2 }).notNull(),
+  unit: text("unit").notNull(),
+  supplier: text("supplier"),
+  cost: decimal("cost", { precision: 10, scale: 2 }),
+  deliveredBy: uuid("delivered_by").notNull(),
+  status: text("status").notNull().default("submitted"), // 'submitted', 'approved', 'rejected', 'resubmitted'
+  notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-export const insertAlertThresholdSchema = createInsertSchema(alertThresholds).omit({
-  id: true,
-  createdAt: true,
-});
-
-export type InsertAlertThreshold = z.infer<typeof insertAlertThresholdSchema>;
-export type AlertThreshold = typeof alertThresholds.$inferSelect;
-
-// Alerts
-export const alerts = pgTable("alerts", {
-  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  thresholdId: uuid("threshold_id"),
-  metricReadingId: uuid("metric_reading_id"),
-  siteId: uuid("site_id").notNull(),
-  alertType: text("alert_type").notNull(),
-  severity: text("severity").notNull(),
-  title: text("title").notNull(),
-  message: text("message").notNull(),
-  metricValue: decimal("metric_value", { precision: 10, scale: 4 }),
-  thresholdExceeded: text("threshold_exceeded"),
-  status: text("status").notNull().default("active"), // 'active', 'acknowledged', 'resolved'
-  acknowledgedBy: uuid("acknowledged_by"),
-  acknowledgedAt: timestamp("acknowledged_at"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-export const insertAlertSchema = createInsertSchema(alerts).omit({
-  id: true,
-  createdAt: true,
-});
-
-export type InsertAlert = z.infer<typeof insertAlertSchema>;
-export type Alert = typeof alerts.$inferSelect;
-
-// User settings
-export const userSettings = pgTable("user_settings", {
-  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: uuid("user_id").notNull().unique(),
-  theme: text("theme").default("system"),
-  notificationsEnabled: boolean("notifications_enabled").default(true),
-  autoSync: boolean("auto_sync").default(true),
-  preferredUnit: text("preferred_unit").default("metric"),
-  settings: jsonb("settings"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const insertUserSettingsSchema = createInsertSchema(userSettings).omit({
+export const insertSupplyDeliverySchema = createInsertSchema(supplyDeliveries).omit({
   id: true,
+  createdAt: true,
   updatedAt: true,
 });
 
-export type InsertUserSettings = z.infer<typeof insertUserSettingsSchema>;
-export type UserSettings = typeof userSettings.$inferSelect;
+export type InsertSupplyDelivery = z.infer<typeof insertSupplyDeliverySchema>;
+export type SupplyDelivery = typeof supplyDeliveries.$inferSelect;
+
+// Grower Monitoring (daily records)
+export const growerRecords = pgTable("grower_records", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  cycleId: uuid("cycle_id").notNull(),
+  recordDate: date("record_date").notNull(),
+  age: integer("age").notNull(), // days old
+  mortality: integer("mortality").default(0),
+  feedConsumption: decimal("feed_consumption", { precision: 10, scale: 2 }),
+  waterConsumption: decimal("water_consumption", { precision: 10, scale: 2 }),
+  avgWeight: decimal("avg_weight", { precision: 10, scale: 2 }),
+  temperature: decimal("temperature", { precision: 5, scale: 2 }),
+  humidity: decimal("humidity", { precision: 5, scale: 2 }),
+  recordedBy: uuid("recorded_by").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertGrowerRecordSchema = createInsertSchema(growerRecords).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertGrowerRecord = z.infer<typeof insertGrowerRecordSchema>;
+export type GrowerRecord = typeof growerRecords.$inferSelect;
+
+// Harvests
+export const harvests = pgTable("harvests", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  cycleId: uuid("cycle_id").notNull(),
+  harvestDate: date("harvest_date").notNull(),
+  totalBirdsHarvested: integer("total_birds_harvested").notNull(),
+  totalWeight: decimal("total_weight", { precision: 10, scale: 2 }).notNull(),
+  avgWeight: decimal("avg_weight", { precision: 10, scale: 2 }).notNull(),
+  buyer: text("buyer"),
+  pricePerKg: decimal("price_per_kg", { precision: 10, scale: 2 }),
+  totalRevenue: decimal("total_revenue", { precision: 12, scale: 2 }),
+  harvestedBy: uuid("harvested_by").notNull(),
+  status: text("status").notNull().default("submitted"), // 'submitted', 'approved', 'rejected', 'resubmitted'
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertHarvestSchema = createInsertSchema(harvests).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertHarvest = z.infer<typeof insertHarvestSchema>;
+export type Harvest = typeof harvests.$inferSelect;
+
+// Performance Reconciliation (post-harvest analysis)
+export const reconciliations = pgTable("reconciliations", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  cycleId: uuid("cycle_id").notNull(),
+  totalMortality: integer("total_mortality").notNull(),
+  survivalRate: decimal("survival_rate", { precision: 5, scale: 2 }),
+  fcr: decimal("fcr", { precision: 5, scale: 2 }), // Feed Conversion Ratio
+  totalFeedUsed: decimal("total_feed_used", { precision: 10, scale: 2 }),
+  totalCost: decimal("total_cost", { precision: 12, scale: 2 }),
+  totalRevenue: decimal("total_revenue", { precision: 12, scale: 2 }),
+  profit: decimal("profit", { precision: 12, scale: 2 }),
+  performanceIndex: decimal("performance_index", { precision: 5, scale: 2 }),
+  reconciledBy: uuid("reconciled_by").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertReconciliationSchema = createInsertSchema(reconciliations).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertReconciliation = z.infer<typeof insertReconciliationSchema>;
+export type Reconciliation = typeof reconciliations.$inferSelect;
