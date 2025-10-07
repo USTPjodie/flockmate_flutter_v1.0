@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import Login from "@/components/Login";
 import Home from "@/pages/Home";
 import Cycles from "@/pages/Cycles";
+import CycleDetail from "@/pages/CycleDetail";
 import Account from "@/pages/Account";
 import BottomNav from "@/components/BottomNav";
 import { Loader2 } from "lucide-react";
@@ -30,6 +31,7 @@ function AuthenticatedApp() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/cycles" component={Cycles} />
+        <Route path="/cycles/:id" component={CycleDetail} />
         <Route path="/account" component={Account} />
       </Switch>
       <BottomNav />
